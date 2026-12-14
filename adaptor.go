@@ -8,6 +8,17 @@ import (
 	"strconv"
 )
 
+type Formatter interface {
+	error
+	FormatError(p Printer) (next error)
+}
+
+type Printer interface {
+	Print(args ...any)
+	Printf(format string, args ...any)
+	Detail() bool
+}
+
 // FormatError calls the FormatError method of f with an errors.Printer
 // configured according to s and verb, and writes the result to s.
 func FormatError(f Formatter, s fmt.State, verb rune) {

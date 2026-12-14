@@ -23,7 +23,7 @@ func DisableTrace() { traceMode.Store(1) }
 //
 // Each call to New returns a distinct error value even if the text is identical.
 func Newf(format string, a ...any) error {
-	// NOTE: go vet printf check doesn't understand inverse expression.
+	// NOTE: "go vet printf" check doesn't understand inverse expression.
 	if !Tracing() || strings.Contains(format, "%w") {
 		return fmt.Errorf(format, a...)
 	}
@@ -45,7 +45,7 @@ func Trace(err error) error {
 		return nil
 	}
 
-	var frame Frame
+	var frame frame
 	if Tracing() {
 		frame = caller()
 	}
@@ -62,7 +62,7 @@ func Wrapf(err error, format string, a ...any) error {
 		return nil
 	}
 
-	var frame Frame
+	var frame frame
 	if Tracing() {
 		frame = caller()
 	}
@@ -135,6 +135,13 @@ func UnwrapMulti(err error) []error {
 	return []error{err}
 }
 
+// Assert panics if err is non-nil.
+func Assert(err error) {
+	if err != nil {
+		panic(err)
+	}
+}
+
 // Must returns value or panic if the error is non-nil.
 func Must[T any](v T, err error) T {
 	if err != nil {
@@ -157,48 +164,4 @@ func Must3[T any, U any, V any](_ T, _ U, v V, err error) V {
 		panic(err)
 	}
 	return v
-}
-
-// errorString same as [errors.errorString] but with a frame field.
-type errorString struct {
-	s     string
-	frame Frame
-}
-
-func (e *errorString) Error() string {
-	return e.s
-}
-
-func (e *errorString) Format(s fmt.State, v rune) {
-	FormatError(e, s, v)
-}
-
-func (e *errorString) FormatError(p Printer) (next error) {
-	p.Print(e.s)
-	e.frame.Format(p)
-	return nil
-}
-
-type wrapError struct {
-	err   error
-	msg   string
-	frame Frame
-}
-
-func (e *wrapError) Error() string {
-	return fmt.Sprint(e)
-}
-
-func (e *wrapError) Format(s fmt.State, v rune) {
-	FormatError(e, s, v)
-}
-
-func (e *wrapError) FormatError(p Printer) (next error) {
-	p.Print(e.msg)
-	e.frame.Format(p)
-	return e.err
-}
-
-func (e *wrapError) Unwrap() error {
-	return e.err
 }
