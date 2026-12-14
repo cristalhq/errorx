@@ -4,11 +4,20 @@ import (
 	"runtime"
 )
 
-type Frame struct {
+type frame struct {
 	frames [3]uintptr
 }
 
-func (f Frame) Location() (function, file string, line int) {
+// Caller returns a Frame that describes a frame on the caller's stack.
+// The argument skip is the number of frames to skip over.
+// Caller(0) returns the frame for the caller of Caller.
+func caller() frame {
+	var s frame
+	runtime.Callers(2, s.frames[:])
+	return s
+}
+
+func (f frame) Location() (function, file string, line int) {
 	frames := runtime.CallersFrames(f.frames[:])
 	if _, ok := frames.Next(); !ok {
 		return "", "", 0
@@ -21,7 +30,7 @@ func (f Frame) Location() (function, file string, line int) {
 	return fr.Function, fr.File, fr.Line
 }
 
-func (f Frame) Format(p Printer) {
+func (f frame) Format(p Printer) {
 	if p.Detail() {
 		function, file, line := f.Location()
 		if function != "" {
@@ -31,13 +40,4 @@ func (f Frame) Format(p Printer) {
 			p.Printf("%s:%d\n", file, line)
 		}
 	}
-}
-
-// Caller returns a Frame that describes a frame on the caller's stack.
-// The argument skip is the number of frames to skip over.
-// Caller(0) returns the frame for the caller of Caller.
-func caller() Frame {
-	var s Frame
-	runtime.Callers(2, s.frames[:])
-	return s
 }
